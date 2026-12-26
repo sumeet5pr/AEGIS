@@ -1,0 +1,656 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>A.E.G.I.S. // DECENTRALIZED LEDGER</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            color: #fff;
+            min-width: 850px;
+        }
+
+        th {
+            background: var(--border);
+            padding: 15px;
+            font-size: 13px;
+            letter-spacing: 2px;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tr:hover {
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: var(--text);
+            font-style: italic;
+        }
+
+        .synced-text {
+            color: #00ffaa;
+            font-weight: bold;
+        }
+
+        .pending-text {
+            color: #e0a800;
+            font-weight: bold;
+        }
+
+        .failed-text {
+            color: #ff4444;
+            font-weight: bold;
+        }
+
+        .tx-hash {
+            font-size: 10px;
+            color: #aaa;
+            margin-top: 7px;
+            word-break: break-all;
+        }
+
+        .explorer-btn {
+            display: inline-block;
+            background: transparent;
+            border: 1px solid #00ffaa;
+            color: #00ffaa;
+            padding: 7px 12px;
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 11px;
+            margin-top: 8px;
+            transition: 0.2s;
+        }
+
+        .explorer-btn:hover {
+            background: #00ffaa;
+            color: #000;
+            box-shadow: 0 0 10px rgba(0, 255, 170, 0.4);
+        }
+
+        .error-details {
+            color: #ff7777;
+            font-size: 10px;
+            margin-top: 6px;
+            max-width: 230px;
+            overflow-wrap: anywhere;
+        }
+
+        .status-bar {
+            padding: 15px;
+            background: #000;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+            color: var(--text);
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+        }
+
+        .ledger-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .contract-address {
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        .refresh-info {
+            font-size: 11px;
+            color: #777;
+            text-align: right;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="dashboard-screen">
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            A.E.G.I.S. // DECENTRALIZED LEDGER
+        </div>
+
+        <div class="clock">
+            SYS_TIME: <span id="live-clock">--:--:--</span>
+        </div>
+    </header>
+
+    <!-- METADATA -->
+    <div class="metadata-bar">
+        <span>
+            <strong>OP:</strong>
+            <span id="dash-op"></span>
+        </span>
+
+        <span>
+            <strong>ID:</strong>
+            <span id="dash-name"></span>
+        </span>
+
+        <span>
+            <strong>TYPE:</strong>
+            <span id="dash-type"></span>
+        </span>
+
+        <span>
+            <strong>LOC:</strong>
+            <span id="dash-location"></span>
+        </span>
+    </div>
+
+    <!-- NAVIGATION -->
+    <div class="tabs-container">
+
+        <button class="tab-btn"
+            onclick="window.location.href='/dashboard'">
+            SYSTEM OVERVIEW
+        </button>
+
+        <button class="tab-btn"
+            onclick="window.location.href='/gyro'">
+            GYROMETER [3D ATTITUDE]
+        </button>
+
+        <button class="tab-btn"
+            onclick="window.location.href='/accel'">
+            ACCELEROMETER [VIBRATION]
+        </button>
+
+        <button class="tab-btn active"
+            onclick="window.location.href='/history'">
+            LEDGER HISTORY [BLOCKCHAIN]
+        </button>
+
+        <button class="tab-btn"
+            onclick="sessionStorage.clear(); window.location.href='/'"
+            style="margin-left:auto; border-color:var(--red); color:var(--red);">
+            TERMINATE LINK
+        </button>
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="content-area" style="overflow-y:auto;">
+
+        <!-- BLOCKCHAIN CONNECTION STATUS -->
+        <div id="wallet-status" class="status-bar">
+            INITIALIZING BLOCKCHAIN CONNECTION...
+        </div>
+
+        <div class="refresh-info">
+            LIVE LEDGER // AUTO REFRESH EVERY 2.5 SECONDS
+        </div>
+
+        <!-- IMPACT HISTORY TABLE -->
+        <div class="ledger-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>TIMESTAMP (ISO)</th>
+                        <th>SENSOR ALIAS</th>
+                        <th>LOCATION</th>
+                        <th>MAX G-FORCE PEAK</th>
+                        <th>BLOCKCHAIN STATUS</th>
+                    </tr>
+                </thead>
+
+                <tbody id="ledger-body">
+
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            INITIALIZING LEDGER...
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// ==================================================
+// 1. SESSION AUTHENTICATION
+// ==================================================
+
+const sd = JSON.parse(
+    sessionStorage.getItem('aegisSession')
+);
+
+if (!sd) {
+    window.location.replace('/');
+} else {
+
+    document.getElementById('dash-op').innerText =
+        sd.operator || 'UNKNOWN';
+
+    document.getElementById('dash-name').innerText =
+        sd.name || 'A.E.G.I.S. NODE';
+
+    document.getElementById('dash-type').innerText =
+        sd.type || 'TELEMETRY';
+
+    document.getElementById('dash-location').innerText =
+        sd.location || 'GNDEC BIDAR';
+}
+
+
+// ==================================================
+// 2. LIVE CLOCK
+// ==================================================
+
+setInterval(() => {
+
+    document.getElementById('live-clock').innerText =
+        new Date().toLocaleTimeString(
+            'en-US',
+            { hour12: false }
+        );
+
+}, 1000);
+
+
+// ==================================================
+// 3. BLOCKCHAIN CONFIGURATION
+// ==================================================
+
+const EXPLORER_BASE =
+    'https://sepolia.etherscan.io/tx/';
+
+
+// ==================================================
+// 4. BLOCKCHAIN CONNECTION STATUS
+// ==================================================
+
+async function initBlockchainStatus() {
+
+    const statusDiv =
+        document.getElementById('wallet-status');
+
+    try {
+
+        const response = await fetch(
+            '/api/blockchain-status'
+        );
+
+        const data = await response.json();
+
+        statusDiv.replaceChildren();
+
+        if (data.ready) {
+
+            const title = document.createElement('span');
+
+            title.style.color = '#00ffaa';
+            title.textContent =
+                'BLOCKCHAIN ONLINE // ' + data.network;
+
+            const contract = document.createElement('div');
+
+            contract.className = 'contract-address';
+
+            contract.textContent =
+                'CONTRACT: ' + data.contractAddress;
+
+            statusDiv.appendChild(title);
+            statusDiv.appendChild(contract);
+
+        } else {
+
+            const error = document.createElement('span');
+
+            error.style.color = '#ff4444';
+
+            error.textContent =
+                'BLOCKCHAIN OFFLINE // ' +
+                (data.message || 'Blockchain unavailable');
+
+            statusDiv.appendChild(error);
+        }
+
+    } catch (error) {
+
+        statusDiv.textContent =
+            'UNABLE TO CONNECT TO BLOCKCHAIN STATUS API';
+
+        statusDiv.style.color = '#ff4444';
+
+        console.error(
+            'Blockchain status error:',
+            error
+        );
+    }
+}
+
+
+// ==================================================
+// 5. SAFE TABLE CELL CREATION
+// ==================================================
+
+function createCell(value) {
+
+    const cell = document.createElement('td');
+
+    cell.textContent =
+        value === null || value === undefined
+            ? '--'
+            : String(value);
+
+    return cell;
+}
+
+
+// ==================================================
+// 6. BLOCKCHAIN STATUS CELL
+// ==================================================
+
+function createBlockchainCell(log) {
+
+    const cell = document.createElement('td');
+
+    const status =
+        log.blockchainStatus ||
+        log.status ||
+        'PENDING_BLOCKCHAIN_WRITE';
+
+
+    // ----------------------------------------------
+    // STATUS LABEL
+    // ----------------------------------------------
+
+    const statusText = document.createElement('div');
+
+    if (status === 'CONFIRMED') {
+
+        statusText.className = 'synced-text';
+
+        statusText.textContent =
+            '✓ VERIFIED ON-CHAIN';
+
+    } else if (
+        status === 'FAILED' ||
+        status === 'BLOCKCHAIN_WRITE_FAILED'
+    ) {
+
+        statusText.className = 'failed-text';
+
+        statusText.textContent =
+            '✕ BLOCKCHAIN WRITE FAILED';
+
+    } else {
+
+        statusText.className = 'pending-text';
+
+        statusText.textContent =
+            '⏳ WAITING FOR CONFIRMATION';
+    }
+
+    cell.appendChild(statusText);
+
+
+    // ----------------------------------------------
+    // REAL TRANSACTION HASH
+    // ----------------------------------------------
+
+    const validHash =
+        typeof log.transactionHash === 'string' &&
+        /^0x[a-fA-F0-9]{64}$/.test(log.transactionHash);
+
+    if (validHash) {
+
+        const hashText =
+            document.createElement('div');
+
+        hashText.className = 'tx-hash';
+
+        hashText.textContent =
+            'TX: ' +
+            log.transactionHash.substring(0, 12) +
+            '...' +
+            log.transactionHash.substring(54);
+
+        cell.appendChild(hashText);
+
+
+        // ------------------------------------------
+        // VIEW ON BLOCKCHAIN BUTTON
+        // ------------------------------------------
+
+        if (
+            status === 'CONFIRMED' ||
+            status === 'PENDING_BLOCKCHAIN_WRITE'
+        ) {
+
+            const link =
+                document.createElement('a');
+
+            link.className = 'explorer-btn';
+
+            link.href =
+                EXPLORER_BASE + log.transactionHash;
+
+            link.target = '_blank';
+
+            link.rel = 'noopener noreferrer';
+
+            link.textContent =
+                status === 'CONFIRMED'
+                    ? '↗ VIEW ON BLOCKCHAIN'
+                    : 'VIEW PENDING TRANSACTION';
+
+            cell.appendChild(link);
+        }
+    }
+
+
+    // ----------------------------------------------
+    // BLOCK NUMBER
+    // ----------------------------------------------
+
+    if (
+        status === 'CONFIRMED' &&
+        log.blockNumber !== undefined
+    ) {
+
+        const block = document.createElement('div');
+
+        block.className = 'tx-hash';
+
+        block.textContent =
+            'BLOCK: ' + log.blockNumber;
+
+        cell.appendChild(block);
+    }
+
+
+    // ----------------------------------------------
+    // BLOCKCHAIN ERROR
+    // ----------------------------------------------
+
+    if (
+        status === 'FAILED' ||
+        status === 'BLOCKCHAIN_WRITE_FAILED'
+    ) {
+
+        if (log.blockchainError) {
+
+            const errorText =
+                document.createElement('div');
+
+            errorText.className = 'error-details';
+
+            errorText.textContent =
+                log.blockchainError;
+
+            cell.appendChild(errorText);
+        }
+    }
+
+    return cell;
+}
+
+
+// ==================================================
+// 7. FETCH IMPACT HISTORY FROM NODE.JS
+// ==================================================
+
+async function fetchHistory() {
+
+    try {
+
+        const response = await fetch('/api/history');
+
+        if (!response.ok) {
+
+            throw new Error(
+                'History API returned HTTP ' + response.status
+            );
+        }
+
+        const history = await response.json();
+
+        const tbody =
+            document.getElementById('ledger-body');
+
+
+        // ------------------------------------------
+        // EMPTY HISTORY
+        // ------------------------------------------
+
+        if (!history || history.length === 0) {
+
+            tbody.innerHTML = '';
+
+            const row = document.createElement('tr');
+
+            const cell = document.createElement('td');
+
+            cell.colSpan = 5;
+
+            cell.className = 'empty-state';
+
+            cell.textContent =
+                'NO CRITICAL IMPACTS REGISTERED IN CURRENT SESSION.';
+
+            row.appendChild(cell);
+
+            tbody.appendChild(row);
+
+            return;
+        }
+
+
+        // ------------------------------------------
+        // CREATE TABLE ROWS
+        // ------------------------------------------
+
+        const fragment =
+            document.createDocumentFragment();
+
+        history.forEach(log => {
+
+            const row = document.createElement('tr');
+
+            // Timestamp
+            row.appendChild(
+                createCell(log.time)
+            );
+
+            // Sensor alias
+            row.appendChild(
+                createCell(
+                    sd?.name || 'A.E.G.I.S. NODE'
+                )
+            );
+
+            // Location
+            row.appendChild(
+                createCell(
+                    sd?.location || 'GNDEC BIDAR'
+                )
+            );
+
+            // Peak G-force
+            const gForceCell =
+                createCell(
+                    log.gForce !== undefined
+                        ? log.gForce + ' G'
+                        : '--'
+                );
+
+            gForceCell.style.color = 'var(--red)';
+
+            gForceCell.style.fontWeight = 'bold';
+
+            row.appendChild(gForceCell);
+
+            // Blockchain status and explorer button
+            row.appendChild(
+                createBlockchainCell(log)
+            );
+
+            fragment.appendChild(row);
+        });
+
+        tbody.replaceChildren(fragment);
+
+    } catch (error) {
+
+        console.error(
+            'Failed to load impact history:',
+            error
+        );
+    }
+}
+
+
+// ==================================================
+// 8. INITIALIZE LEDGER
+// ==================================================
+
+if (sd) {
+
+    initBlockchainStatus();
+
+    fetchHistory();
+
+    // Refresh impact history every 2.5 seconds.
+    setInterval(fetchHistory, 2500);
+
+    // Refresh blockchain connection every 15 seconds.
+    setInterval(initBlockchainStatus, 15000);
+}
+
+</script>
+
+</body>
+</html>

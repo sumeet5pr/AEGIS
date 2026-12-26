@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.E.G.I.S. // Accelerometer</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
+        rel="stylesheet"
+    >
+    <style>
+        :root {
+            --bg: #02070a;
+            --panel: rgba(5, 15, 20, 0.96);
+            --panel-soft: rgba(3, 11, 15, 0.94);
+            --cyan: #00eaff;
+            --green: #00ff9d;
+            --red: #ff3355;
+            --yellow: #ffd400;
+            --blue: #3d9cff;
+            --muted: #72959c;
+            --text: #d8faff;
+            --line: rgba(0, 234, 255, 0.24);
+            --line-soft: rgba(0, 234, 255, 0.11);
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html,
+        body {
+            min-height: 100%;
+        }
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at 50% -10%, rgba(0, 234, 255, 0.08), transparent 35%),
+                linear-gradient(180deg, #03090d 0%, #010305 100%);
+            color: var(--text);
+            font-family: "Share Tech Mono", monospace;
+            overflow-x: hidden;
+        }
+        button {
+            font: inherit;
+        }
+        .page {
+            min-height: 100vh;
+        }
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(0, 4, 7, 0.88);
+        }
+        .brand {
+            color: var(--cyan);
+            font-size: clamp(22px, 2.2vw, 34px);
+            letter-spacing: 2px;
+            text-shadow: 0 0 18px rgba(0, 234, 255, 0.4);
+        }
+        .clock {
+            flex: 0 0 auto;
+            color: var(--green);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .metadata {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--line-soft);
+            background: rgba(2, 10, 14, 0.94);
+        }
+        .metadata-item {
+            min-width: 0;
+            padding: 9px 11px;
+            border: 1px solid var(--line-soft);
+            background: rgba(0, 234, 255, 0.025);
+            color: var(--muted);
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .metadata-item strong {
+            color: var(--cyan);
+            margin-right: 6px;
+        }
+        .tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(1, 5, 8, 0.94);
+            overflow-x: auto;
+        }
+        .tab {
+            flex: 0 0 auto;
+            min-height: 36px;
+            padding: 8px 13px;
+            border: 1px solid rgba(0, 234, 255, 0.3);
+            background: rgba(0, 234, 255, 0.025);
+            color: #91cad0;
+            cursor: pointer;
+            transition: 0.18s ease;
+        }
+        .tab:hover,
+        .tab.active {
+            color: #001014;
+            background: var(--cyan);
+            border-color: var(--cyan);
+            box-shadow: 0 0 16px rgba(0, 234, 255, 0.22);
+        }
+        .tab.terminate {
+            margin-left: auto;
+            border-color: rgba(255, 51, 85, 0.75);
+            color: var(--red);
+        }
+        .tab.terminate:hover {
+            color: #180007;
+            background: var(--red);
+        }
+        .content {
+            width: min(1820px, calc(100% - 28px));
+            margin: 14px auto 24px;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(360px, 0.85fr);
+            gap: 14px;
+            align-items: start;
+        }
+        .panel {
+            min-width: 0;
+            border: 1px solid var(--line);
+            background:
+                linear-gradient(145deg, rgba(0, 234, 255, 0.035), transparent 36%),
+                var(--panel);
+            box-shadow:
+                inset 0 0 25px rgba(0, 234, 255, 0.018),
+                0 12px 26px rgba(0, 0, 0, 0.28);
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 48px;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--line-soft);
+            background: linear-gradient(90deg, rgba(0, 234, 255, 0.07), transparent);
+        }
+        .panel-title {
+            color: var(--cyan);
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+        .panel-header-right {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .link-status {
+            color: var(--green);
+        }
+        .link-status.offline {
+            color: var(--red);
+        }
+        .scope-intro {
+            display: flex;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line-soft);
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+        .scope-intro strong {
+            color: var(--text);
+        }
+        .scope-area {
+            height: 520px;
+            padding: 12px;
+        }
+        #accelChart {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        .chart-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 13px;
+            border-top: 1px solid var(--line-soft);
+            color: var(--muted);
+            font-size: 9px;
+        }
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px;
+        }
+        .metric {
+            min-width: 0;
+            padding: 11px;
+            border: 1px solid rgba(0, 234, 255, 0.14);
+            background: rgba(0, 234, 255, 0.022);
+        }
+        .metric-label {
+            color: var(--muted);
+            font-size: 9px;
+            letter-spacing: 0.8px;
+        }
+        .metric-value {
+            margin-top: 6px;
+            color: var(--green);
+            font-size: 20px;
+            line-height: 1.1;
+        }
+        .metric.x .metric-value { color: var(--green); }
+        .metric.y .metric-value { color: var(--cyan); }
+        .metric.z .metric-value { color: var(--red); }
+        .metric.total .metric-value { color: var(--yellow); }
+        .metric-sub {
+            margin-top: 4px;
+            color: #54747a;
+            font-size: 9px;
+        }
+        .threshold-body {
+            padding: 13px;
+        }
+        .threshold-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        .threshold-value {
+            color: var(--yellow);
+        }
+        .meter {
+            height: 12px;
+            border: 1px solid rgba(255, 212, 0, 0.28);
+            background: #04090b;
+            overflow: hidden;
+        }
+        .meter-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--green), var(--yellow), var(--red));
+            transition: width 0.15s linear;
+        }
+        .threshold-note {
+            margin-top: 9px;
+            color: #718d92;
+            font-size: 9px;
+            line-height: 1.5;
+        }
+        .local-threshold-controls {
+            margin-top: 12px;
+            padding-top: 11px;
+            border-top: 1px solid var(--line-soft);
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+        .threshold-slider { width: 100%; accent-color: var(--yellow); cursor: pointer; }
+        .threshold-number {
+            width: 78px;
+            padding: 5px 6px;
+            border: 1px solid rgba(255, 212, 0, 0.35);
+            background: #04090b;
+            color: var(--yellow);
+            font: inherit;
+            font-size: 10px;
+            text-align: right;
+        }
+        .toggle-wrap { display: flex; align-items: center; gap: 8px; }
+        .toggle {
+            position: relative;
+            width: 38px;
+            height: 20px;
+            appearance: none;
+            border: 1px solid rgba(0, 234, 255, 0.35);
+            border-radius: 20px;
+            background: #071116;
+            cursor: pointer;
+            outline: none;
+        }
+        .toggle::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #72959c;
+            transition: 0.15s ease;
+        }
+        .toggle:checked {
+            border-color: rgba(0, 255, 157, 0.6);
+            background: rgba(0, 255, 157, 0.12);
+        }
+        .toggle:checked::after {
+            left: 21px;
+            background: var(--green);
+            box-shadow: 0 0 8px rgba(0, 255, 157, 0.45);
+        }
+        .local-status { margin-top: 8px; color: #718d92; font-size: 9px; }
+        .local-status.active { color: var(--green); }
+        .local-status.triggered { color: var(--red); }
+
+        .impact-alert {
+            display: none;
+            margin: 0 12px 12px;
+            padding: 13px;
+            border: 1px solid var(--red);
+            background: rgba(255, 51, 85, 0.08);
+            color: var(--red);
+            box-shadow: 0 0 20px rgba(255, 51, 85, 0.1);
+        }
+        .impact-alert.visible {
+            display: block;
+        }
+        .impact-title {
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.8px;
+        }
+        .impact-detail {
+            margin-top: 5px;
+            color: #e4b4bc;
+            font-size: 10px;
+        }
+        .axis-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px;
+        }
+        .axis-note {
+            padding: 10px;
+            border: 1px solid var(--line-soft);
+            background: rgba(0, 234, 255, 0.02);
+            color: #8caeb4;
+            font-size: 10px;
+            line-height: 1.45;
+        }
+        .axis-note strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .x-axis strong { color: var(--green); }
+        .y-axis strong { color: var(--cyan); }
+        .z-axis strong { color: var(--red); }
+        .critical {
+            border-color: rgba(255, 51, 85, 0.8) !important;
+            box-shadow:
+                inset 0 0 38px rgba(255, 51, 85, 0.06),
+                0 0 24px rgba(255, 51, 85, 0.13);
+        }
+        .critical .panel-header {
+            border-bottom-color: rgba(255, 51, 85, 0.28);
+        }
+        @media (max-width: 1180px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .scope-area {
+                height: 500px;
+            }
+        }
+        @media (max-width: 720px) {
+            .top-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .metadata {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .scope-intro {
+                flex-direction: column;
+                gap: 5px;
+            }
+            .axis-grid {
+                grid-template-columns: 1fr;
+            }
+            .tab.terminate {
+                margin-left: 0;
+            }
+        }
+        @media (max-width: 520px) {
+            .metadata {
+                grid-template-columns: 1fr;
+            }
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+            .scope-area {
+                height: 430px;
+            }
+            .content {
+                width: calc(100% - 16px);
+            }
+            .panel-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+            .panel-header-right {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header class="top-header">
+        <div class="brand">A.E.G.I.S. // ACCELEROMETER CORE</div>
+        <div class="clock">SYS_TIME: <span id="live-clock">--:--:--</span></div>
+    </header>
+    <section class="metadata">
+        <div class="metadata-item"><strong>OP:</strong><span id="dash-op">--</span></div>
+        <div class="metadata-item"><strong>ID:</strong><span id="dash-name">--</span></div>
+        <div class="metadata-item"><strong>TYPE:</strong><span id="dash-type">--</span></div>
+        <div class="metadata-item"><strong>LOC:</strong><span id="dash-location">--</span></div>
+    </section>
+    <nav class="tabs">
+        <button class="tab" onclick="window.location.href='/dashboard'">SYSTEM OVERVIEW</button>
+        <button class="tab" onclick="window.location.href='/gyro'">GYROMETER [3D ATTITUDE]</button>
+        <button class="tab active" onclick="window.location.href='/accel'">ACCELEROMETER [VIBRATION]</button>
+        <button class="tab" onclick="window.location.href='/history'">LEDGER HISTORY [BLOCKCHAIN]</button>
+        <button class="tab terminate" onclick="sessionStorage.clear(); window.location.href='/'">TERMINATE LINK</button>
+    </nav>
+    <main class="content">
+        <section class="main-grid">
+            <article class="panel" id="accel-ui">
+                <div class="panel-header">
+                    <div class="panel-title">VIBRATION OSCILLOSCOPE [X / Y / Z]</div>
+                    <div class="panel-header-right">
+                        LINK:
+                        <span id="link-status" class="link-status">CONNECTED</span>
+                    </div>
+                </div>
+                <div class="scope-intro">
+                    <div>
+                        STREAM: <strong>LIVE ACCELERATION</strong><br>
+                        UNIT: <strong>G</strong>
+                    </div>
+                    <div>
+                        3 AXES: <strong>BODY ACCELERATION + GRAVITY</strong>
+                    </div>
+                </div>
+                <div class="scope-area">
+                    <canvas id="accelChart"></canvas>
+                </div>
+                <div class="chart-footer">
+                    <span>WINDOW: 100 SAMPLES</span>
+                    <span>UPDATES: REAL TIME</span>
+                </div>
+            </article>
+            <aside class="right-column">
+                <article class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">LIVE TELEMETRY</div>
+                        <div class="panel-header-right">STREAM // 16.7 Hz</div>
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric x">
+                            <div class="metric-label">AX / SIDE</div>
+                            <div class="metric-value" id="ax-value">0.00 G</div>
+                            <div class="metric-sub">X AXIS</div>
+                        </div>
+                        <div class="metric y">
+                            <div class="metric-label">AY / FORWARD</div>
+                            <div class="metric-value" id="ay-value">0.00 G</div>
+                            <div class="metric-sub">Y AXIS</div>
+                        </div>
+                        <div class="metric z">
+                            <div class="metric-label">AZ / VERTICAL</div>
+                            <div class="metric-value" id="az-value">0.00 G</div>
+                            <div class="metric-sub">Z AXIS + GRAVITY</div>
+                        </div>
+                        <div class="metric total">
+                            <div class="metric-label">RESULTANT</div>
+                            <div class="metric-value" id="resultant-value">0.00 G</div>
+                            <div class="metric-sub">√(X² + Y² + Z²)</div>
+                        </div>
+                    </div>
+                </article>
+                <article class="panel" id="threshold-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">IMPACT THRESHOLD</div>
+                        <div class="panel-header-right">
+    <button id="audio-arm-btn" type="button" style="border:1px solid rgba(0,234,255,.45);background:rgba(0,234,255,.05);color:#00eaff;padding:5px 8px;cursor:pointer;font:inherit;font-size:9px;">
+        🔊 ENABLE AUDIO
+    </button>
+    <span>SERVER AUTHORITY</span>
+</div>
+                    </div>
+                    <div class="threshold-body">
+                        <div class="threshold-row">
+                            <span>CURRENT PEAK</span>
+                            <span class="threshold-value" id="peak-g">0.00 G</span>
+                        </div>
+                        <div class="meter">
+                            <div class="meter-fill" id="meter-fill"></div>
+                        </div>
+                        <div class="threshold-row" style="margin-top:10px; margin-bottom:0;">
+    <span>SERVER THRESHOLD</span>
+    <span class="threshold-value">1.05 G</span>
+</div>
+<div class="local-threshold-controls">
+    <div class="control-row">
+        <span>LOCAL DETECTION</span>
+        <div class="toggle-wrap">
+            <span id="local-detection-label">ON</span>
+            <input id="local-detection-toggle" class="toggle" type="checkbox" checked>
+        </div>
+    </div>
+    <div class="control-row">
+        <span>LOCAL THRESHOLD</span>
+        <input id="threshold-number" class="threshold-number"
+               type="number" min="0.5" max="50" step="0.1" value="2.0">
+    </div>
+    <input id="threshold-slider" class="threshold-slider"
+           type="range" min="0.5" max="10" step="0.1" value="2.0">
+    <div class="local-status" id="local-status">
+        LOCAL DETECTION ARMED • Threshold: 2.0 G
+    </div>
+</div>
+<div class="threshold-note">
+    Dashboard threshold is adjustable at runtime and saved in this browser.
+    Server-side hardware detection remains unchanged.
+</div>
+<div id="audio-status" style="margin-top:7px;color:#647f84;font-size:9px;">
+                            Audio: NOT ENABLED
+                        </div>
+                    </div>
+                    <div class="impact-alert" id="impact-alert">
+                        <div class="impact-title">⚠ IMPACT THRESHOLD BREACHED</div>
+                        <div class="impact-detail" id="impact-detail">
+                            Hardware event reported by A.E.G.I.S. telemetry.
+                        </div>
+                    </div>
+                </article>
+                <article class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">AXIS REFERENCE</div>
+                    </div>
+                    <div class="axis-grid">
+                        <div class="axis-note x-axis">
+                            <strong>X</strong>
+                            SIDE / LATERAL ACCELERATION
+                        </div>
+                        <div class="axis-note y-axis">
+                            <strong>Y</strong>
+                            FORWARD / LONGITUDINAL ACCELERATION
+                        </div>
+                        <div class="axis-note z-axis">
+                            <strong>Z</strong>
+                            VERTICAL ACCELERATION + GRAVITY
+                        </div>
+                    </div>
+                </article>
+            </aside>
+        </section>
+    </main>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // ------------------------------------------------------------
+    // Session
+    // ------------------------------------------------------------
+    const session = JSON.parse(sessionStorage.getItem("aegisSession"));
+    if (!session) {
+        window.location.href = "/";
+    }
+    document.getElementById("dash-op").textContent = session?.operator ?? "--";
+    document.getElementById("dash-name").textContent = session?.name ?? "--";
+    document.getElementById("dash-type").textContent = session?.type ?? "--";
+    document.getElementById("dash-location").textContent = session?.location ?? "--";
+    const clock = document.getElementById("live-clock");
+    function updateClock() {
+        clock.textContent = new Date().toLocaleTimeString("en-US", {
+            hour12: false
+        });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+    // ------------------------------------------------------------
+    // Chart
+    // ------------------------------------------------------------
+    const sampleCount = 100;
+    const chartData = {
+        labels: Array(sampleCount).fill(""),
+        datasets: [
+            {
+                label: "Ax",
+                data: Array(sampleCount).fill(0),
+                borderColor: "#00ffaa",
+                backgroundColor: "transparent",
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.08
+            },
+            {
+                label: "Ay",
+                data: Array(sampleCount).fill(0),
+                borderColor: "#00eaff",
+                backgroundColor: "transparent",
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.08
+            },
+            {
+                label: "Az",
+                data: Array(sampleCount).fill(-1),
+                borderColor: "#ff3355",
+                backgroundColor: "transparent",
+                borderWidth: 1.5,
+                pointRadius: 0,
+                tension: 0.08
+            }
+        ]
+    };
+    const chart = new Chart(
+        document.getElementById("accelChart").getContext("2d"),
+        {
+            type: "line",
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                normalized: true,
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+                scales: {
+                    x: {
+                        display: false
+                    },
+                    y: {
+                        min: -2,
+                        max: 2,
+                        ticks: {
+                            color: "#6c8b92",
+                            stepSize: 0.5
+                        },
+                        grid: {
+                            color: "rgba(0, 234, 255, 0.10)"
+                        },
+                        border: {
+                            color: "rgba(0, 234, 255, 0.20)"
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: "top",
+                        align: "end",
+                        labels: {
+                            color: "#d8faff",
+                            usePointStyle: true,
+                            boxWidth: 7,
+                            padding: 14
+                        }
+                    }
+                }
+            }
+        }
+    );
+    // ------------------------------------------------------------
+    // Elements
+    // ------------------------------------------------------------
+    const accelUi = document.getElementById("accel-ui");
+    const thresholdPanel = document.getElementById("threshold-panel");
+    const impactAlert = document.getElementById("impact-alert");
+    const impactDetail = document.getElementById("impact-detail");
+    const linkStatus = document.getElementById("link-status");
+    const peakGElement = document.getElementById("peak-g");
+    const meterFill = document.getElementById("meter-fill");
+
+    const localDetectionToggle = document.getElementById("local-detection-toggle");
+    const localDetectionLabel = document.getElementById("local-detection-label");
+    const thresholdSlider = document.getElementById("threshold-slider");
+    const thresholdNumber = document.getElementById("threshold-number");
+    const localStatus = document.getElementById("local-status");
+
+    let localThreshold = Number(localStorage.getItem("aegisLocalImpactThreshold"));
+    if (!Number.isFinite(localThreshold)) localThreshold = 2.0;
+    localThreshold = Math.max(0.5, Math.min(50, localThreshold));
+
+    let localDetectionEnabled =
+        localStorage.getItem("aegisLocalDetectionEnabled") !== "false";
+
+    let localImpactLatched = false;
+    let lastLocalImpactTime = 0;
+
+    function updateLocalThresholdUI() {
+        const value = localThreshold.toFixed(1);
+        thresholdNumber.value = value;
+        thresholdSlider.value = String(Math.max(0.5, Math.min(10, localThreshold)));
+        localDetectionLabel.textContent = localDetectionEnabled ? "ON" : "OFF";
+        localStatus.textContent = localDetectionEnabled
+            ? "LOCAL DETECTION ARMED • Threshold: " + value + " G"
+            : "LOCAL DETECTION DISABLED • Server detection remains active";
+        localStatus.classList.toggle("active", localDetectionEnabled);
+        localStatus.classList.remove("triggered");
+    }
+
+    function setLocalThreshold(value) {
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) return;
+        localThreshold = Math.max(0.5, Math.min(50, numeric));
+        localStorage.setItem("aegisLocalImpactThreshold", String(localThreshold));
+        updateLocalThresholdUI();
+    }
+
+    function setLocalDetection(enabled) {
+        localDetectionEnabled = Boolean(enabled);
+        localStorage.setItem("aegisLocalDetectionEnabled", String(localDetectionEnabled));
+        localImpactLatched = false;
+        updateLocalThresholdUI();
+    }
+
+    thresholdSlider.addEventListener("input", () => setLocalThreshold(thresholdSlider.value));
+    thresholdNumber.addEventListener("change", () => setLocalThreshold(thresholdNumber.value));
+    localDetectionToggle.addEventListener("change", () => setLocalDetection(localDetectionToggle.checked));
+
+    localDetectionToggle.checked = localDetectionEnabled;
+    updateLocalThresholdUI();
+
+    const axElement = document.getElementById("ax-value");
+    const ayElement = document.getElementById("ay-value");
+    const azElement = document.getElementById("az-value");
+    const resultantElement = document.getElementById("resultant-value");
+    let lastPacketTime = Date.now();
+    function formatG(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toFixed(2) + " G" : "0.00 G";
+    }
+    function setConnection(connected) {
+        linkStatus.textContent = connected ? "CONNECTED" : "STALE";
+        linkStatus.classList.toggle("offline", !connected);
+    }
+    function updateMeter(peakG) {
+        const numeric = Number(peakG);
+        if (!Number.isFinite(numeric)) {
+            meterFill.style.width = "0%";
+            return;
+        }
+        // Display scale: 0 -> 2G. The backend still owns the actual threshold.
+        const percentage = Math.max(0, Math.min(100, (numeric / 2.0) * 100));
+        meterFill.style.width = percentage + "%";
+    }
+    // ------------------------------------------------------------
+    // Simple browser audio alarm
+    // ------------------------------------------------------------
+    let audioCtx = null;
+    let audioEnabled = false;
+    const audioButton = document.getElementById("audio-arm-btn");
+    const audioStatus = document.getElementById("audio-status");
+    audioButton.addEventListener("click", async () => {
+        try {
+            const AudioContextClass =
+                window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) {
+                throw new Error("Web Audio is not supported.");
+            }
+            if (!audioCtx) {
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === "suspended") {
+                await audioCtx.resume();
+            }
+            // Tiny silent activation.
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.00001;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.02);
+            audioEnabled = audioCtx.state === "running";
+            if (audioEnabled) {
+                audioButton.textContent = "🔊 AUDIO ARMED";
+                audioStatus.textContent = "Audio: ARMED";
+                audioButton.style.color = "#00ff9d";
+                audioButton.style.borderColor = "rgba(0,255,157,.5)";
+            }
+        } catch (error) {
+            audioEnabled = false;
+            audioStatus.textContent = "Audio: BLOCKED — click ENABLE AUDIO again";
+            console.warn("A.E.G.I.S. audio setup failed:", error);
+        }
+    });
+    function playImpactBeep() {
+        if (!audioEnabled || !audioCtx || audioCtx.state !== "running") {
+            return;
+        }
+        const now = audioCtx.currentTime;
+        [880, 660].forEach((freq, i) => {
+            const start = now + i * 0.22;
+            const oscillator = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            oscillator.type = "square";
+            oscillator.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.20, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+            oscillator.connect(gain);
+            gain.connect(audioCtx.destination);
+            oscillator.start(start);
+            oscillator.stop(start + 0.17);
+        });
+    }
+    // ------------------------------------------------------------
+
+    function evaluateLocalImpact(gForce) {
+        if (!localDetectionEnabled || !Number.isFinite(gForce)) return;
+
+        const now = Date.now();
+
+        if (gForce >= localThreshold &&
+            !localImpactLatched &&
+            now - lastLocalImpactTime > 1200) {
+
+            localImpactLatched = true;
+            lastLocalImpactTime = now;
+
+            accelUi.classList.add("critical");
+            thresholdPanel.classList.add("critical");
+            impactAlert.classList.add("visible");
+
+            impactDetail.textContent =
+                "LOCAL DASHBOARD EVENT • Peak: " + formatG(gForce) +
+                " • Threshold: " + formatG(localThreshold);
+
+            localStatus.textContent =
+                "⚠ LOCAL IMPACT DETECTED • " + formatG(gForce) +
+                " ≥ " + formatG(localThreshold);
+            localStatus.classList.remove("active");
+            localStatus.classList.add("triggered");
+
+            playImpactBeep();
+        }
+
+        if (localImpactLatched &&
+            gForce < localThreshold &&
+            now - lastLocalImpactTime > 1200) {
+
+            localImpactLatched = false;
+
+            if (!window.aegisServerImpactActive) {
+                accelUi.classList.remove("critical");
+                thresholdPanel.classList.remove("critical");
+                impactAlert.classList.remove("visible");
+            }
+
+            updateLocalThresholdUI();
+        }
+    }
+
+    // Socket.IO
+    // ------------------------------------------------------------
+    const socket = io();
+    socket.on("connect", () => {
+        setConnection(true);
+    });
+    socket.on("impact-detected", (event) => {
+        window.aegisServerImpactActive = true;
+        const gForce = Number(event?.gForce) || 0;
+        accelUi.classList.add("critical");
+        thresholdPanel.classList.add("critical");
+        impactAlert.classList.add("visible");
+        impactDetail.textContent =
+            "REAL HARDWARE EVENT • Peak: " + formatG(gForce);
+        peakGElement.textContent = formatG(gForce);
+        updateMeter(gForce);
+        playImpactBeep();
+    });
+    socket.on("impact-cleared", () => {
+        window.aegisServerImpactActive = false;
+        accelUi.classList.remove("critical");
+        thresholdPanel.classList.remove("critical");
+        impactAlert.classList.remove("visible");
+    });
+    socket.on("disconnect", () => {
+        setConnection(false);
+    });
+    socket.on("sensor-data", (data) => {
+        lastPacketTime = Date.now();
+        setConnection(true);
+        const ax = Number(data.ax) || 0;
+        const ay = Number(data.ay) || 0;
+        const az = Number(data.az) || 0;
+        const peakG = Number(data.peakG) || 0;
+        const resultant = Math.sqrt(
+            ax * ax +
+            ay * ay +
+            az * az
+        );
+        axElement.textContent = formatG(ax);
+        ayElement.textContent = formatG(ay);
+        azElement.textContent = formatG(az);
+        resultantElement.textContent = formatG(resultant);
+        peakGElement.textContent = formatG(peakG);
+        chartData.datasets[0].data.push(ax);
+        chartData.datasets[0].data.shift();
+        chartData.datasets[1].data.push(ay);
+        chartData.datasets[1].data.shift();
+        chartData.datasets[2].data.push(az);
+        chartData.datasets[2].data.shift();
+        // Dynamically expand the graph if an unusually large reading arrives.
+        const largestValue = Math.max(
+            2,
+            Math.abs(ax),
+            Math.abs(ay),
+            Math.abs(az),
+            Math.abs(peakG)
+        );
+        const graphLimit = Math.max(
+            2,
+            Math.ceil(largestValue * 1.2 * 2) / 2
+        );
+        chart.options.scales.y.min = -graphLimit;
+        chart.options.scales.y.max = graphLimit;
+        const impact = Boolean(data.isImpact);
+        if (impact) {
+            accelUi.classList.add("critical");
+            thresholdPanel.classList.add("critical");
+            impactAlert.classList.add("visible");
+            impactDetail.textContent =
+                "Hardware event reported • Peak: " +
+                formatG(peakG);
+        } else {
+            accelUi.classList.remove("critical");
+            thresholdPanel.classList.remove("critical");
+            impactAlert.classList.remove("visible");
+        }
+        updateMeter(peakG);
+
+        // Frontend-only configurable detection.
+        // Prefer peakG when available; otherwise use resultant acceleration.
+        const localDetectionValue =
+            Number.isFinite(peakG) && peakG > 0 ? peakG : resultant;
+
+        evaluateLocalImpact(localDetectionValue);
+
+        chart.update("none");
+    });
+    // ------------------------------------------------------------
+    // Connection watchdog
+    // ------------------------------------------------------------
+    setInterval(() => {
+        const age = Date.now() - lastPacketTime;
+        setConnection(age < 3000);
+    }, 1000);
+</script>
+</body>
+</html>

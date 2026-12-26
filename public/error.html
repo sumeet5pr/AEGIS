@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.E.G.I.S. // SYSTEM ERROR</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background-color: #050508; color: #ff003c; font-family: 'Share Tech Mono', monospace; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; text-align: center; }
+        .error-code { font-size: 120px; font-weight: bold; margin: 0; text-shadow: 0 0 20px rgba(255,0,60,0.5); }
+        .error-text { font-size: 24px; letter-spacing: 4px; margin-bottom: 30px; }
+        .terminal-box { background: #0a0e14; border: 1px solid #1a2b3c; padding: 20px; border-radius: 5px; color: #8899aa; text-align: left; max-width: 600px; font-size: 14px; }
+        .btn { margin-top: 30px; background: transparent; border: 1px solid #00f3ff; color: #00f3ff; padding: 10px 30px; text-decoration: none; font-size: 18px; transition: 0.3s; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; }
+        .btn:hover { background: #00f3ff; color: #000; box-shadow: 0 0 15px #00f3ff; }
+    </style>
+</head>
+<body>
+    <h1 class="error-code">404</h1>
+    <div class="error-text">TELEMETRY LINK NOT FOUND</div>
+    
+    <div class="terminal-box">
+        > ERR_CONNECTION_REFUSED<br>
+        > DIAGNOSTIC: The requested endpoint does not exist on this server.<br>
+        > ACTION: Return to main console and verify sensor ID.
+    </div>
+
+    <a href="/" class="btn">Return to Console</a>
+</body>
+</html>

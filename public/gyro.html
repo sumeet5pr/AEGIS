@@ -1,0 +1,2866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.E.G.I.S. // Gyrometer Core</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
+        rel="stylesheet"
+    >
+
+    <style>
+        :root {
+            --bg: #02070a;
+            --bg-soft: #071118;
+            --panel: rgba(5, 15, 20, 0.96);
+            --panel-2: rgba(3, 11, 15, 0.92);
+            --cyan: #00eaff;
+            --cyan-soft: rgba(0, 234, 255, 0.16);
+            --green: #00ff9d;
+            --yellow: #ffd400;
+            --orange: #ff9d00;
+            --red: #ff3355;
+            --blue: #3d9cff;
+            --purple: #bd63ff;
+            --text: #d8faff;
+            --muted: #72959c;
+            --line: rgba(0, 234, 255, 0.24);
+            --line-soft: rgba(0, 234, 255, 0.11);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            margin: 0;
+            background:
+                radial-gradient(circle at 50% -10%, rgba(0, 234, 255, 0.08), transparent 35%),
+                linear-gradient(180deg, #03090d 0%, #010305 100%);
+            color: var(--text);
+            font-family: "Share Tech Mono", monospace;
+            overflow-x: hidden;
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        #dashboard-screen {
+            min-height: 100vh;
+        }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            padding: 18px 26px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(0, 4, 7, 0.86);
+        }
+
+        .brand {
+            font-size: clamp(22px, 2.2vw, 34px);
+            letter-spacing: 2px;
+            color: var(--cyan);
+            text-shadow: 0 0 18px rgba(0, 234, 255, 0.42);
+        }
+
+        .system-clock {
+            flex: 0 0 auto;
+            color: var(--green);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .metadata-bar {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--line-soft);
+            background: rgba(2, 10, 14, 0.92);
+        }
+
+        .meta-item {
+            min-width: 0;
+            padding: 8px 11px;
+            border: 1px solid var(--line-soft);
+            background: rgba(0, 234, 255, 0.025);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .meta-item strong {
+            color: var(--cyan);
+            margin-right: 6px;
+        }
+
+        .tabs-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 58px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(1, 5, 8, 0.92);
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .tab-btn {
+            flex: 0 0 auto;
+            height: 38px;
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 13px;
+            border: 1px solid rgba(0, 234, 255, 0.30);
+            background: rgba(0, 234, 255, 0.025);
+            color: #91cad0;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            line-height: 1;
+            white-space: nowrap;
+            transition: 0.18s ease;
+        }
+
+        .tab-btn:hover,
+        .tab-btn.active {
+            color: #001014;
+            background: var(--cyan);
+            border-color: var(--cyan);
+            box-shadow: 0 0 16px rgba(0, 234, 255, 0.22);
+        }
+
+        .tab-btn.terminate {
+            margin-left: auto;
+            border-color: rgba(255, 51, 85, 0.75);
+            color: var(--red);
+        }
+
+        .tab-btn.terminate:hover {
+            color: #180007;
+            background: var(--red);
+        }
+
+        .page-wrap {
+            width: min(1820px, calc(100% - 28px));
+            margin: 14px auto 24px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) minmax(350px, 0.85fr);
+            gap: 14px;
+            align-items: start;
+        }
+
+        .panel {
+            min-width: 0;
+            border: 1px solid var(--line);
+            background:
+                linear-gradient(145deg, rgba(0, 234, 255, 0.035), transparent 36%),
+                var(--panel);
+            box-shadow:
+                inset 0 0 25px rgba(0, 234, 255, 0.018),
+                0 12px 26px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-header {
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--line-soft);
+            background: linear-gradient(90deg, rgba(0, 234, 255, 0.07), transparent);
+        }
+
+        .panel-title {
+            color: var(--cyan);
+            font-size: 15px;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .panel-header-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        #connection-status {
+            color: var(--green);
+        }
+
+        #connection-status.offline {
+            color: var(--red);
+        }
+
+        #impact-badge {
+            color: var(--green);
+        }
+
+        #impact-badge.impact {
+            color: var(--red);
+            text-shadow: 0 0 12px rgba(255, 51, 85, 0.75);
+        }
+
+        .scene-meta {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 9px 13px;
+            border-bottom: 1px solid var(--line-soft);
+            background: rgba(0, 234, 255, 0.022);
+            font-size: 10px;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .scene-meta .center {
+            text-align: center;
+            color: #a2c4c9;
+        }
+
+        .scene-meta .right {
+            text-align: right;
+        }
+
+        #three-d-canvas-container {
+            position: relative;
+            width: 100%;
+            height: 560px;
+            min-height: 520px;
+            background:
+                radial-gradient(circle at 50% 44%, rgba(0, 234, 255, 0.08), transparent 42%),
+                linear-gradient(180deg, #031018 0%, #010508 100%);
+        }
+
+        #three-d-canvas-container canvas {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .scene-caption {
+            position: absolute;
+            left: 13px;
+            bottom: 13px;
+            z-index: 5;
+            padding: 8px 10px;
+            border: 1px solid rgba(0, 234, 255, 0.18);
+            background: rgba(1, 6, 9, 0.84);
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+            pointer-events: none;
+        }
+
+        .scene-caption strong {
+            color: var(--text);
+        }
+
+        .axis-legend {
+            position: absolute;
+            top: 13px;
+            right: 13px;
+            z-index: 5;
+            width: 152px;
+            padding: 10px;
+            border: 1px solid rgba(189, 99, 255, 0.35);
+            background: rgba(1, 5, 9, 0.88);
+            pointer-events: none;
+        }
+
+        .axis-legend-title {
+            margin-bottom: 7px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(189, 99, 255, 0.22);
+            color: var(--purple);
+            font-size: 11px;
+        }
+
+        .axis-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            color: #a1b9be;
+            font-size: 10px;
+        }
+
+        .axis-row strong {
+            min-width: 18px;
+        }
+
+        .f { color: var(--red); }
+        .b { color: var(--purple); }
+        .l { color: var(--blue); }
+        .r { color: var(--orange); }
+        .u { color: var(--green); }
+        .d { color: var(--yellow); }
+
+        .attitude-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid var(--line-soft);
+            background: rgba(2, 8, 12, 0.94);
+        }
+
+        .attitude-card {
+            padding: 9px 11px;
+            border: 1px solid rgba(0, 234, 255, 0.14);
+            background: rgba(0, 234, 255, 0.025);
+        }
+
+        .attitude-label {
+            color: var(--muted);
+            font-size: 9px;
+            letter-spacing: 1px;
+        }
+
+        .attitude-value {
+            margin-top: 3px;
+            font-size: 22px;
+            line-height: 1.1;
+        }
+
+        .pitch-value { color: var(--green); }
+        .roll-value { color: var(--cyan); }
+        .yaw-value { color: var(--yellow); }
+
+        .telemetry-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .status-box {
+            min-width: 0;
+            padding: 9px 10px;
+            border: 1px solid rgba(0, 234, 255, 0.14);
+            background: rgba(0, 234, 255, 0.022);
+        }
+
+        .status-box .small {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--muted);
+            font-size: 8px;
+            letter-spacing: 0.8px;
+        }
+
+        .status-box .big {
+            color: var(--green);
+            font-size: 14px;
+        }
+
+        .chart-wrap {
+            height: 168px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .chart-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0 2px 5px;
+            font-size: 11px;
+        }
+
+        .chart-title.pitch { color: var(--green); }
+        .chart-title.roll { color: var(--cyan); }
+        .chart-title.yaw { color: var(--yellow); }
+
+        .chart-value {
+            font-size: 14px;
+        }
+
+        .chart-canvas {
+            display: block !important;
+            width: 100% !important;
+            height: 125px !important;
+        }
+
+        .panel-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .reference-panel .reference-content {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 11px;
+        }
+
+        .reference-item {
+            padding: 8px 9px;
+            border: 1px solid rgba(0, 234, 255, 0.11);
+            background: rgba(0, 234, 255, 0.02);
+            color: #8caeb4;
+            font-size: 10px;
+            line-height: 1.45;
+        }
+
+        .reference-item strong {
+            margin-right: 5px;
+        }
+
+        .reference-note {
+            margin: 0 11px 11px;
+            padding: 10px;
+            border-left: 2px solid var(--cyan);
+            background: rgba(0, 234, 255, 0.025);
+            color: #a6c2c7;
+            font-size: 10px;
+            line-height: 1.55;
+        }
+
+        .critical-alert {
+            border-color: var(--red) !important;
+            box-shadow:
+                inset 0 0 42px rgba(255, 51, 85, 0.08),
+                0 0 26px rgba(255, 51, 85, 0.16);
+        }
+
+        .critical-alert .panel-header {
+            border-bottom-color: rgba(255, 51, 85, 0.25);
+        }
+
+        @media (max-width: 1180px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #three-d-canvas-container {
+                height: 540px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .top-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .metadata-bar {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .scene-meta {
+                grid-template-columns: 1fr;
+            }
+
+            .scene-meta .center,
+            .scene-meta .right {
+                text-align: left;
+            }
+
+            #three-d-canvas-container {
+                height: 500px;
+                min-height: 500px;
+            }
+
+            .axis-legend {
+                top: 10px;
+                right: 10px;
+                width: 135px;
+            }
+
+            .attitude-strip {
+                grid-template-columns: 1fr;
+            }
+
+            .reference-panel .reference-content {
+                grid-template-columns: 1fr;
+            }
+
+            .tab-btn.terminate {
+                margin-left: 0;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .page-wrap {
+                width: calc(100% - 16px);
+                margin-top: 8px;
+            }
+
+            .metadata-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .panel-header-right {
+                margin-left: 0;
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .scene-caption {
+                display: none;
+            }
+
+            .axis-legend {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div id="dashboard-screen">
+
+    <header class="top-header">
+        <div class="brand">A.E.G.I.S. // GYROMETER CORE</div>
+        <div class="system-clock">SYS_TIME: <span id="live-clock">--:--:--</span></div>
+    </header>
+
+    <section class="metadata-bar" aria-label="session metadata">
+        <div class="meta-item"><strong>OP:</strong><span id="dash-op">--</span></div>
+        <div class="meta-item"><strong>ID:</strong><span id="dash-name">--</span></div>
+        <div class="meta-item"><strong>TYPE:</strong><span id="dash-type">--</span></div>
+        <div class="meta-item"><strong>LOC:</strong><span id="dash-location">--</span></div>
+    </section>
+
+    <nav class="tabs-container">
+        <button class="tab-btn" onclick="window.location.href='/dashboard'">SYSTEM OVERVIEW</button>
+        <button class="tab-btn active" onclick="window.location.href='/gyro'">GYROMETER [3D ATTITUDE]</button>
+        <button class="tab-btn" onclick="window.location.href='/accel'">ACCELEROMETER [VIBRATION]</button>
+        <button class="tab-btn" onclick="window.location.href='/history'">LEDGER HISTORY [BLOCKCHAIN]</button>
+        <button
+            class="tab-btn terminate"
+            onclick="sessionStorage.clear(); window.location.href='/'"
+        >
+            TERMINATE LINK
+        </button>
+    </nav>
+
+    <main class="page-wrap">
+        <section class="dashboard-grid">
+
+            <article class="panel" id="gyro-ui">
+                <div class="panel-header">
+                    <div class="panel-title">3D SPATIAL ORIENTATION</div>
+                    <div class="panel-header-right">
+                        <button id="audio-arm-btn" type="button"
+                            style="border:1px solid rgba(0,234,255,.42);background:rgba(0,234,255,.05);color:#00eaff;padding:5px 8px;cursor:pointer;font:inherit;font-size:9px;">
+                            🔊 ENABLE AUDIO
+                        </button>
+                        <span id="connection-status">● SENSOR LINK</span>
+                        <span id="impact-badge">● NOMINAL</span>
+                    </div>
+                </div>
+
+                <div id="gyro-impact-alert"
+                    style="display:none;padding:10px 13px;border-bottom:1px solid rgba(255,51,85,.35);background:rgba(255,51,85,.08);color:#ff3355;font-size:11px;letter-spacing:.5px;">
+                    ⚠ IMPACT DETECTED — REAL HARDWARE EVENT
+                    <span id="gyro-impact-detail" style="color:#e6b7bf;margin-left:8px;"></span>
+                </div>
+
+                <div class="scene-meta">
+                    <div>
+                        MODEL: AEGIS-TRUCK-01<br>
+                        RENDER: 60 FPS
+                    </div>
+                    <div class="center">
+                        ORIENTATION: LIVE
+                    </div>
+                    <div class="right">
+                        FRAME: BODY<br>
+                        MPU-6050
+                    </div>
+                </div>
+
+                <div id="three-d-canvas-container">
+                    <div class="axis-legend">
+                        <div class="axis-legend-title">BODY REFERENCE</div>
+                        <div class="axis-row"><strong class="f">F</strong><span>FRONT</span></div>
+                        <div class="axis-row"><strong class="b">B</strong><span>BACK</span></div>
+                        <div class="axis-row"><strong class="l">L</strong><span>LEFT</span></div>
+                        <div class="axis-row"><strong class="r">R</strong><span>RIGHT</span></div>
+                        <div class="axis-row"><strong class="u">U</strong><span>UP</span></div>
+                        <div class="axis-row"><strong class="d">D</strong><span>DOWN</span></div>
+                    </div>
+
+                    <div class="scene-caption">
+                        <strong>VISUAL FRAME</strong><br>
+                        X = PITCH &nbsp;&nbsp; Y = YAW &nbsp;&nbsp; Z = ROLL
+                    </div>
+                </div>
+
+                <div style="padding:6px 11px;border-top:1px solid rgba(0,234,255,.08);color:#647f84;font-size:9px;" id="audio-state">
+                    Audio: NOT ENABLED — click ENABLE AUDIO once.
+                </div>
+
+                <div class="attitude-strip">
+                    <div class="attitude-card">
+                        <div class="attitude-label">PITCH / X</div>
+                        <div class="attitude-value pitch-value" id="pitch-display">0.0°</div>
+                    </div>
+                    <div class="attitude-card">
+                        <div class="attitude-label">ROLL / Z</div>
+                        <div class="attitude-value roll-value" id="roll-display">0.0°</div>
+                    </div>
+                    <div class="attitude-card">
+                        <div class="attitude-label">YAW / Y</div>
+                        <div class="attitude-value yaw-value" id="yaw-display">0.0°</div>
+                    </div>
+                </div>
+            </article>
+
+            <aside class="telemetry-column">
+
+                <article class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">TELEMETRY STREAM</div>
+                        <div class="panel-header-right">LIVE // 16.7 Hz</div>
+                    </div>
+
+                    <div class="status-grid">
+                        <div class="status-box">
+                            <span class="small">NETWORK</span>
+                            <span class="big" id="network-status">CONNECTED</span>
+                        </div>
+                        <div class="status-box">
+                            <span class="small">PACKETS</span>
+                            <span class="big" id="packet-count">0</span>
+                        </div>
+                        <div class="status-box">
+                            <span class="small">PEAK G</span>
+                            <span class="big" id="peak-g">0.00 G</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrap">
+                        <div class="chart-title pitch">
+                            <span>PITCH (X)</span>
+                            <span class="chart-value" id="pitch-chart-value">0.0°</span>
+                        </div>
+                        <canvas id="pitchChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <div class="chart-wrap">
+                        <div class="chart-title roll">
+                            <span>ROLL (Z)</span>
+                            <span class="chart-value" id="roll-chart-value">0.0°</span>
+                        </div>
+                        <canvas id="rollChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <div class="chart-wrap">
+                        <div class="chart-title yaw">
+                            <span>YAW (Y)</span>
+                            <span class="chart-value" id="yaw-chart-value">0.0°</span>
+                        </div>
+                        <canvas id="yawChart" class="chart-canvas"></canvas>
+                    </div>
+
+                    <div class="panel-footer">
+                        <span>STREAM: SOCKET.IO</span>
+                        <span>RANGE: ±180°</span>
+                    </div>
+                </article>
+
+                <article class="panel reference-panel">
+                    <div class="panel-header">
+                        <div class="panel-title">ORIENTATION REFERENCE</div>
+                    </div>
+
+                    <div class="reference-content">
+                        <div class="reference-item"><strong class="f">F</strong>FRONT / CAB</div>
+                        <div class="reference-item"><strong class="b">B</strong>BACK / CARGO</div>
+                        <div class="reference-item"><strong class="l">L</strong>LEFT SIDE</div>
+                        <div class="reference-item"><strong class="r">R</strong>RIGHT SIDE</div>
+                        <div class="reference-item"><strong class="u">U</strong>UP</div>
+                        <div class="reference-item"><strong class="d">D</strong>DOWN</div>
+                    </div>
+
+                    <div class="reference-note">
+                        The F/B/L/R/U/D markers are attached to the virtual truck body.
+                        Use them to compare the physical MPU orientation with the simulated vehicle.
+                    </div>
+                </article>
+
+            </aside>
+        </section>
+    </main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* =========================================================
+   SESSION AUTHENTICATION
+   ========================================================= */
+
+const sd =
+    JSON.parse(
+        sessionStorage.getItem("aegisSession")
+    );
+
+if (!sd) {
+    window.location.href = "/";
+}
+
+document.getElementById("dash-op").innerText =
+    sd.operator || "--";
+
+document.getElementById("dash-name").innerText =
+    sd.name || "--";
+
+document.getElementById("dash-type").innerText =
+    sd.type || "--";
+
+document.getElementById("dash-location").innerText =
+    sd.location || "--";
+
+
+/* =========================================================
+   SYSTEM CLOCK
+   ========================================================= */
+
+setInterval(() => {
+
+    document.getElementById("live-clock").innerText =
+        new Date().toLocaleTimeString(
+            "en-US",
+            {
+                hour12: false
+            }
+        );
+
+}, 1000);
+
+
+/* =========================================================
+   THREE.JS INITIALIZATION
+   ========================================================= */
+
+const c3d =
+    document.getElementById(
+        "three-d-canvas-container"
+    );
+
+
+const scene =
+    new THREE.Scene();
+
+
+scene.fog =
+    new THREE.FogExp2(
+        0x010508,
+        0.006
+    );
+
+
+const camera =
+    new THREE.PerspectiveCamera(
+        42,
+        c3d.clientWidth /
+        c3d.clientHeight,
+        0.1,
+        1000
+    );
+
+
+camera.position.set(
+    8.2,
+    6.2,
+    -13.5
+);
+
+
+camera.lookAt(
+    0,
+    0.45,
+    0
+);
+
+
+const renderer =
+    new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true
+    });
+
+
+renderer.setPixelRatio(
+    Math.min(
+        window.devicePixelRatio,
+        2
+    )
+);
+
+
+renderer.setSize(
+    c3d.clientWidth,
+    c3d.clientHeight
+);
+
+
+renderer.setClearColor(
+    0x010508,
+    1
+);
+
+
+c3d.appendChild(
+    renderer.domElement
+);
+
+
+/* =========================================================
+   LIGHTING
+   ========================================================= */
+
+scene.add(
+    new THREE.AmbientLight(
+        0xffffff,
+        1.5
+    )
+);
+
+
+const keyLight =
+    new THREE.DirectionalLight(
+        0xffffff,
+        2.0
+    );
+
+
+keyLight.position.set(
+    5,
+    9,
+    7
+);
+
+
+scene.add(
+    keyLight
+);
+
+
+const cyanLight =
+    new THREE.PointLight(
+        0x00f3ff,
+        2.5,
+        25
+    );
+
+
+cyanLight.position.set(
+    -5,
+    5,
+    3
+);
+
+
+scene.add(
+    cyanLight
+);
+
+
+const blueLight =
+    new THREE.PointLight(
+        0x1677ff,
+        2.2,
+        22
+    );
+
+
+blueLight.position.set(
+    5,
+    3,
+    -5
+);
+
+
+scene.add(
+    blueLight
+);
+
+
+/* =========================================================
+   FLOOR / GRID
+   ========================================================= */
+
+const grid =
+    new THREE.GridHelper(
+        28,
+        28,
+        0x00f3ff,
+        0x07343d
+    );
+
+
+grid.position.y =
+    -1.15;
+
+
+scene.add(
+    grid
+);
+
+
+const floor =
+    new THREE.Mesh(
+        new THREE.PlaneGeometry(
+            30,
+            30
+        ),
+
+        new THREE.MeshBasicMaterial({
+            color: 0x02070a,
+            transparent: true,
+            opacity: 0.88,
+            side: THREE.DoubleSide
+        })
+    );
+
+
+floor.rotation.x =
+    -Math.PI / 2;
+
+
+floor.position.y =
+    -1.17;
+
+
+scene.add(
+    floor
+);
+
+
+/* =========================================================
+   TRUCK ROOT
+   =========================================================
+
+   Vehicle convention:
+
+   -Z = FRONT
+   +Z = BACK
+   +X = RIGHT
+   -X = LEFT
+   +Y = UP
+   -Y = DOWN
+   ========================================================= */
+
+const group =
+    new THREE.Group();
+
+
+group.scale.set(
+    0.82,
+    0.82,
+    0.82
+);
+
+
+scene.add(
+    group
+);
+
+
+/* =========================================================
+   MATERIALS
+   ========================================================= */
+
+const blueMat =
+    new THREE.MeshStandardMaterial({
+        color: 0x1268d8,
+        metalness: 0.65,
+        roughness: 0.28
+    });
+
+
+const blueDarkMat =
+    new THREE.MeshStandardMaterial({
+        color: 0x073875,
+        metalness: 0.70,
+        roughness: 0.30
+    });
+
+
+const cargoMat =
+    new THREE.MeshStandardMaterial({
+        color: 0xc8d2d6,
+        metalness: 0.75,
+        roughness: 0.25
+    });
+
+
+const darkMat =
+    new THREE.MeshStandardMaterial({
+        color: 0x10171b,
+        metalness: 0.55,
+        roughness: 0.40
+    });
+
+
+const glassMat =
+    new THREE.MeshStandardMaterial({
+        color: 0x052b3c,
+        metalness: 0.30,
+        roughness: 0.12,
+        transparent: true,
+        opacity: 0.82
+    });
+
+
+const chromeMat =
+    new THREE.MeshStandardMaterial({
+        color: 0xcbd6d9,
+        metalness: 0.95,
+        roughness: 0.16
+    });
+
+
+const redMat =
+    new THREE.MeshStandardMaterial({
+        color: 0xff173f,
+        emissive: 0x44000e,
+        metalness: 0.30,
+        roughness: 0.25
+    });
+
+
+const amberMat =
+    new THREE.MeshStandardMaterial({
+        color: 0xffa000,
+        emissive: 0x522900,
+        metalness: 0.25,
+        roughness: 0.25
+    });
+
+
+const whiteMat =
+    new THREE.MeshStandardMaterial({
+        color: 0xf0ffff,
+        emissive: 0x15383d,
+        metalness: 0.40,
+        roughness: 0.20
+    });
+
+
+/* =========================================================
+   BOX HELPER
+   ========================================================= */
+
+function addBox(
+    width,
+    height,
+    depth,
+    material,
+    x,
+    y,
+    z
+) {
+
+    const mesh =
+        new THREE.Mesh(
+            new THREE.BoxGeometry(
+                width,
+                height,
+                depth
+            ),
+            material
+        );
+
+    mesh.position.set(
+        x,
+        y,
+        z
+    );
+
+    group.add(
+        mesh
+    );
+
+    return mesh;
+}
+
+
+/* =========================================================
+   TRUCK BODY
+   ========================================================= */
+
+// Chassis
+addBox(
+    2.5,
+    0.35,
+    6.0,
+    darkMat,
+    0,
+    -0.65,
+    0.15
+);
+
+
+// Cargo box
+addBox(
+    2.45,
+    2.55,
+    3.55,
+    cargoMat,
+    0,
+    0.82,
+    1.15
+);
+
+
+// Cargo roof
+addBox(
+    2.52,
+    0.13,
+    3.68,
+    chromeMat,
+    0,
+    2.15,
+    1.15
+);
+
+
+// Cab
+addBox(
+    2.42,
+    1.95,
+    2.05,
+    blueMat,
+    0,
+    0.45,
+    -2.05
+);
+
+
+// Front hood
+addBox(
+    2.28,
+    0.72,
+    0.75,
+    blueDarkMat,
+    0,
+    -0.05,
+    -3.18
+);
+
+
+// Front bumper
+addBox(
+    2.58,
+    0.30,
+    0.30,
+    chromeMat,
+    0,
+    -0.62,
+    -3.57
+);
+
+
+// Cab roof
+addBox(
+    2.48,
+    0.18,
+    2.12,
+    blueDarkMat,
+    0,
+    1.48,
+    -2.05
+);
+
+
+/* =========================================================
+   WINDOWS
+   ========================================================= */
+
+// Front windshield
+const windshield =
+    new THREE.Mesh(
+        new THREE.BoxGeometry(
+            2.02,
+            0.72,
+            0.045
+        ),
+        glassMat
+    );
+
+
+windshield.position.set(
+    0,
+    1.03,
+    -3.095
+);
+
+
+group.add(
+    windshield
+);
+
+
+// Left side window
+const sideWindowL =
+    new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.045,
+            0.78,
+            1.18
+        ),
+        glassMat
+    );
+
+
+sideWindowL.position.set(
+    -1.225,
+    1.02,
+    -2.04
+);
+
+
+group.add(
+    sideWindowL
+);
+
+
+// Right side window
+const sideWindowR =
+    sideWindowL.clone();
+
+
+sideWindowR.position.x =
+    1.225;
+
+
+group.add(
+    sideWindowR
+);
+
+
+/* =========================================================
+   FRONT GRILLE
+   ========================================================= */
+
+for (
+    let i = -3;
+    i <= 3;
+    i++
+) {
+
+    const grille =
+        new THREE.Mesh(
+            new THREE.BoxGeometry(
+                0.10,
+                0.75,
+                0.05
+            ),
+            darkMat
+        );
+
+    grille.position.set(
+        i * 0.27,
+        -0.18,
+        -3.565
+    );
+
+    group.add(
+        grille
+    );
+}
+
+
+/* =========================================================
+   HEADLIGHTS
+   ========================================================= */
+
+addBox(
+    0.38,
+    0.28,
+    0.08,
+    whiteMat,
+    -0.78,
+    -0.15,
+    -3.60
+);
+
+
+addBox(
+    0.38,
+    0.28,
+    0.08,
+    whiteMat,
+    0.78,
+    -0.15,
+    -3.60
+);
+
+
+addBox(
+    0.20,
+    0.30,
+    0.10,
+    amberMat,
+    -1.03,
+    0.10,
+    -3.59
+);
+
+
+addBox(
+    0.20,
+    0.30,
+    0.10,
+    amberMat,
+    1.03,
+    0.10,
+    -3.59
+);
+
+
+/* =========================================================
+   MIRRORS
+   ========================================================= */
+
+addBox(
+    0.18,
+    0.42,
+    0.18,
+    chromeMat,
+    -1.43,
+    0.85,
+    -2.65
+);
+
+
+addBox(
+    0.18,
+    0.42,
+    0.18,
+    chromeMat,
+    1.43,
+    0.85,
+    -2.65
+);
+
+
+/* =========================================================
+   EXHAUST PIPES
+   ========================================================= */
+
+for (
+    const x of [-1.17, 1.17]
+) {
+
+    const pipe =
+        new THREE.Mesh(
+            new THREE.CylinderGeometry(
+                0.075,
+                0.075,
+                2.0,
+                16
+            ),
+            chromeMat
+        );
+
+    pipe.position.set(
+        x,
+        0.65,
+        -1.15
+    );
+
+    group.add(
+        pipe
+    );
+}
+
+
+/* =========================================================
+   WHEELS
+   ========================================================= */
+
+function addWheel(
+    x,
+    z
+) {
+
+    const tire =
+        new THREE.Mesh(
+            new THREE.CylinderGeometry(
+                0.58,
+                0.58,
+                0.32,
+                24
+            ),
+            darkMat
+        );
+
+
+    tire.rotation.z =
+        Math.PI / 2;
+
+
+    tire.position.set(
+        x,
+        -0.65,
+        z
+    );
+
+
+    group.add(
+        tire
+    );
+
+
+    const hub =
+        new THREE.Mesh(
+            new THREE.CylinderGeometry(
+                0.25,
+                0.25,
+                0.35,
+                20
+            ),
+            chromeMat
+        );
+
+
+    hub.rotation.z =
+        Math.PI / 2;
+
+
+    hub.position.set(
+        x,
+        -0.65,
+        z
+    );
+
+
+    group.add(
+        hub
+    );
+}
+
+
+[
+    -2.05,
+    1.35,
+    2.25
+].forEach(
+    z => {
+
+        addWheel(
+            -1.40,
+            z
+        );
+
+        addWheel(
+            1.40,
+            z
+        );
+
+    }
+);
+
+
+/* =========================================================
+   CARGO DETAILS
+   ========================================================= */
+
+// Vertical cargo rails
+for (
+    const x of [-1.22, 1.22]
+) {
+
+    for (
+        const z of [-0.65, 2.92]
+    ) {
+
+        const rail =
+            new THREE.Mesh(
+                new THREE.CylinderGeometry(
+                    0.045,
+                    0.045,
+                    2.55,
+                    12
+                ),
+                chromeMat
+            );
+
+        rail.position.set(
+            x,
+            0.82,
+            z
+        );
+
+        group.add(
+            rail
+        );
+    }
+}
+
+
+// Rear doors
+addBox(
+    2.12,
+    2.25,
+    0.06,
+    cargoMat,
+    0,
+    0.82,
+    2.94
+);
+
+
+// Rear door center line
+addBox(
+    0.045,
+    2.05,
+    0.08,
+    darkMat,
+    0,
+    0.82,
+    2.99
+);
+
+
+/* =========================================================
+   A.E.G.I.S. SIDE STRIPE
+   ========================================================= */
+
+addBox(
+    2.50,
+    0.08,
+    3.60,
+    blueMat,
+    0,
+    0.48,
+    1.15
+);
+
+
+/* =========================================================
+   3D DIRECTION LABELS
+   ========================================================= */
+
+function makeLabel(
+    text,
+    color,
+    scale = 0.65
+) {
+
+    const canvas =
+        document.createElement(
+            "canvas"
+        );
+
+
+    canvas.width =
+        256;
+
+    canvas.height =
+        128;
+
+
+    const ctx =
+        canvas.getContext(
+            "2d"
+        );
+
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    const x = 18;
+    const y = 12;
+    const w = 220;
+    const h = 104;
+    const r = 18;
+
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        x + r,
+        y
+    );
+
+    ctx.lineTo(
+        x + w - r,
+        y
+    );
+
+    ctx.quadraticCurveTo(
+        x + w,
+        y,
+        x + w,
+        y + r
+    );
+
+    ctx.lineTo(
+        x + w,
+        y + h - r
+    );
+
+    ctx.quadraticCurveTo(
+        x + w,
+        y + h,
+        x + w - r,
+        y + h
+    );
+
+    ctx.lineTo(
+        x + r,
+        y + h
+    );
+
+    ctx.quadraticCurveTo(
+        x,
+        y + h,
+        x,
+        y + h - r
+    );
+
+    ctx.lineTo(
+        x,
+        y + r
+    );
+
+    ctx.quadraticCurveTo(
+        x,
+        y,
+        x + r,
+        y
+    );
+
+    ctx.closePath();
+
+
+    ctx.fillStyle =
+        "rgba(0,8,12,.90)";
+
+    ctx.fill();
+
+
+    ctx.strokeStyle =
+        color;
+
+    ctx.lineWidth =
+        5;
+
+    ctx.stroke();
+
+
+    ctx.font =
+        'bold 72px "Share Tech Mono", monospace';
+
+
+    ctx.textAlign =
+        "center";
+
+    ctx.textBaseline =
+        "middle";
+
+
+    ctx.fillStyle =
+        color;
+
+
+    ctx.fillText(
+        text,
+        128,
+        65
+    );
+
+
+    const texture =
+        new THREE.CanvasTexture(
+            canvas
+        );
+
+
+    texture.needsUpdate =
+        true;
+
+
+    const sprite =
+        new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                depthTest: false
+            })
+        );
+
+
+    sprite.scale.set(
+        scale * 1.55,
+        scale * 0.78,
+        1
+    );
+
+
+    return sprite;
+}
+
+
+/* =========================================================
+   F / B
+   ========================================================= */
+
+const labelF =
+    makeLabel(
+        "F",
+        "#ff1744"
+    );
+
+
+labelF.position.set(
+    0,
+    2.35,
+    -3.95
+);
+
+
+group.add(
+    labelF
+);
+
+
+const labelB =
+    makeLabel(
+        "B",
+        "#b84dff"
+    );
+
+
+labelB.position.set(
+    0,
+    2.15,
+    3.55
+);
+
+
+group.add(
+    labelB
+);
+
+
+/* =========================================================
+   L / R
+   ========================================================= */
+
+const labelL =
+    makeLabel(
+        "L",
+        "#208cff"
+    );
+
+
+labelL.position.set(
+    -2.25,
+    1.0,
+    0
+);
+
+
+group.add(
+    labelL
+);
+
+
+const labelR =
+    makeLabel(
+        "R",
+        "#ff9d00"
+    );
+
+
+labelR.position.set(
+    2.25,
+    1.0,
+    0
+);
+
+
+group.add(
+    labelR
+);
+
+
+/* =========================================================
+   U / D
+   ========================================================= */
+
+const labelU =
+    makeLabel(
+        "U",
+        "#00ff9d"
+    );
+
+
+labelU.position.set(
+    0,
+    3.15,
+    0
+);
+
+
+group.add(
+    labelU
+);
+
+
+const labelD =
+    makeLabel(
+        "D",
+        "#ffd400"
+    );
+
+
+labelD.position.set(
+    0,
+    -1.65,
+    0
+);
+
+
+group.add(
+    labelD
+);
+
+
+/* =========================================================
+   3D DIRECTION ARROWS
+   ========================================================= */
+
+function addArrow(
+    direction,
+    color,
+    origin,
+    length
+) {
+
+    const arrow =
+        new THREE.ArrowHelper(
+            direction.normalize(),
+            origin,
+            length,
+            color,
+            0.22,
+            0.12
+        );
+
+
+    group.add(
+        arrow
+    );
+}
+
+
+// FRONT
+addArrow(
+    new THREE.Vector3(
+        0,
+        0,
+        -1
+    ),
+    0xff1744,
+    new THREE.Vector3(
+        0,
+        0,
+        -3.35
+    ),
+    0.75
+);
+
+
+// BACK
+addArrow(
+    new THREE.Vector3(
+        0,
+        0,
+        1
+    ),
+    0xb84dff,
+    new THREE.Vector3(
+        0,
+        0,
+        3.15
+    ),
+    0.65
+);
+
+
+// LEFT
+addArrow(
+    new THREE.Vector3(
+        -1,
+        0,
+        0
+    ),
+    0x208cff,
+    new THREE.Vector3(
+        -1.35,
+        0,
+        0
+    ),
+    0.75
+);
+
+
+// RIGHT
+addArrow(
+    new THREE.Vector3(
+        1,
+        0,
+        0
+    ),
+    0xff9d00,
+    new THREE.Vector3(
+        1.35,
+        0,
+        0
+    ),
+    0.75
+);
+
+
+// UP
+addArrow(
+    new THREE.Vector3(
+        0,
+        1,
+        0
+    ),
+    0x00ff9d,
+    new THREE.Vector3(
+        0,
+        1.25,
+        0
+    ),
+    0.90
+);
+
+
+// DOWN
+addArrow(
+    new THREE.Vector3(
+        0,
+        -1,
+        0
+    ),
+    0xffd400,
+    new THREE.Vector3(
+        0,
+        -0.85,
+        0
+    ),
+    0.65
+);
+
+
+/* =========================================================
+   ORIENTATION STATE
+   ========================================================= */
+
+const targetRotation = {
+
+    pitch: 0,
+
+    roll: 0,
+
+    yaw: 0
+
+};
+
+
+const currentRotation = {
+
+    pitch: 0,
+
+    roll: 0,
+
+    yaw: 0
+
+};
+
+
+/* =========================================================
+   ANGLE INTERPOLATION
+   Compatible with Three.js r128.
+   ========================================================= */
+
+function lerpAngle(
+    current,
+    target,
+    alpha
+) {
+
+    const TWO_PI =
+        Math.PI * 2;
+
+
+    let difference =
+        target - current;
+
+
+    difference =
+        (
+            (
+                difference +
+                Math.PI
+            ) %
+            TWO_PI
+        ) -
+        Math.PI;
+
+
+    return (
+        current +
+        difference * alpha
+    );
+}
+
+
+/* =========================================================
+   RENDER CLOCK
+   ========================================================= */
+
+const clock3D =
+    new THREE.Clock();
+
+
+/*
+    16 was tested physically and felt good.
+*/
+const smoothingSpeed =
+    16;
+
+
+/* =========================================================
+   SOCKET.IO
+   ========================================================= */
+
+const socket =
+    io();
+
+
+let packetCount =
+    0;
+
+
+let lastPacketTime =
+    performance.now();
+
+
+socket.on(
+    "connect",
+    () => {
+
+        document.getElementById(
+            "connection-status"
+        ).innerText =
+            "● SENSOR LINK";
+
+
+        document.getElementById(
+            "connection-status"
+        ).classList.remove(
+            "offline"
+        );
+
+
+        document.getElementById(
+            "network-status"
+        ).innerText =
+            "CONNECTED";
+
+    }
+);
+
+
+socket.on(
+    "disconnect",
+    () => {
+
+        document.getElementById(
+            "connection-status"
+        ).innerText =
+            "● LINK LOST";
+
+
+        document.getElementById(
+            "connection-status"
+        ).classList.add(
+            "offline"
+        );
+
+
+        document.getElementById(
+            "network-status"
+        ).innerText =
+            "OFFLINE";
+
+    }
+);
+
+
+/* =========================================================
+   LIVE SENSOR DATA
+   ========================================================= */
+
+socket.on(
+    "sensor-data",
+    data => {
+
+        const pitch =
+            Number(
+                data.pitch
+            );
+
+
+        const roll =
+            Number(
+                data.roll
+            );
+
+
+        const yaw =
+            Number(
+                data.yaw
+            );
+
+
+        const peakG =
+            Number(
+                data.peakG
+            );
+
+
+        if (
+            !Number.isFinite(
+                pitch
+            ) ||
+            !Number.isFinite(
+                roll
+            ) ||
+            !Number.isFinite(
+                yaw
+            )
+        ) {
+            return;
+        }
+
+
+        packetCount++;
+
+
+        lastPacketTime =
+            performance.now();
+
+
+        document.getElementById(
+            "packet-count"
+        ).innerText =
+            packetCount.toLocaleString();
+
+
+        if (
+            Number.isFinite(
+                peakG
+            )
+        ) {
+
+            document.getElementById(
+                "peak-g"
+            ).innerText =
+                peakG.toFixed(2) +
+                " G";
+
+        }
+
+
+        /*
+            ESP32 sends DEGREES.
+            Three.js uses RADIANS.
+        */
+
+        targetRotation.pitch =
+            THREE.MathUtils.degToRad(
+                pitch
+            );
+
+
+        targetRotation.roll =
+            THREE.MathUtils.degToRad(
+                roll
+            );
+
+
+        targetRotation.yaw =
+            THREE.MathUtils.degToRad(
+                yaw
+            );
+
+
+        /* =====================================================
+           NUMERIC ATTITUDE DISPLAY
+           ===================================================== */
+
+        document.getElementById(
+            "pitch-display"
+        ).innerText =
+            pitch.toFixed(1) +
+            "°";
+
+
+        document.getElementById(
+            "roll-display"
+        ).innerText =
+            roll.toFixed(1) +
+            "°";
+
+
+        document.getElementById(
+            "yaw-display"
+        ).innerText =
+            yaw.toFixed(1) +
+            "°";
+
+
+        document.getElementById(
+            "pitch-chart-value"
+        ).innerText =
+            pitch.toFixed(1) +
+            "°";
+
+
+        document.getElementById(
+            "roll-chart-value"
+        ).innerText =
+            roll.toFixed(1) +
+            "°";
+
+
+        document.getElementById(
+            "yaw-chart-value"
+        ).innerText =
+            yaw.toFixed(1) +
+            "°";
+
+
+        /* =====================================================
+           IMPACT STATE
+           ===================================================== */
+
+        const gyroUI =
+            document.getElementById(
+                "gyro-ui"
+            );
+
+
+        const impactBadge =
+            document.getElementById(
+                "impact-badge"
+            );
+
+
+        if (
+            data.isImpact
+        ) {
+
+            gyroUI.classList.add(
+                "critical-alert"
+            );
+
+
+            impactBadge.innerText =
+                "● IMPACT DETECTED";
+
+
+            impactBadge.classList.add(
+                "impact"
+            );
+
+        } else {
+
+            gyroUI.classList.remove(
+                "critical-alert"
+            );
+
+
+            impactBadge.innerText =
+                "● NOMINAL";
+
+
+            impactBadge.classList.remove(
+                "impact"
+            );
+
+        }
+
+
+        updateCharts(
+            pitch,
+            roll,
+            yaw
+        );
+
+    }
+);
+
+
+/* =========================================================
+   IMPACT ALERT AUDIO
+   ========================================================= */
+let alertAudioContext = null;
+let alertAudioEnabled = false;
+
+const audioArmButton = document.getElementById("audio-arm-btn");
+const audioState = document.getElementById("audio-state");
+const gyroImpactAlert = document.getElementById("gyro-impact-alert");
+const gyroImpactDetail = document.getElementById("gyro-impact-detail");
+const impactBadge = document.getElementById("impact-badge");
+
+audioArmButton.addEventListener("click", async () => {
+    try {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+            throw new Error("Web Audio API unavailable");
+        }
+
+        if (!alertAudioContext) {
+            alertAudioContext = new AudioContextClass();
+        }
+
+        if (alertAudioContext.state === "suspended") {
+            await alertAudioContext.resume();
+        }
+
+        if (alertAudioContext.state !== "running") {
+            throw new Error("Audio context is not running");
+        }
+
+        alertAudioEnabled = true;
+        audioArmButton.textContent = "🔊 AUDIO ARMED";
+        audioArmButton.style.color = "#00ff9d";
+        audioArmButton.style.borderColor = "rgba(0,255,157,.5)";
+        audioState.textContent =
+            "Audio: ARMED — warning tone will play on impact.";
+    } catch (error) {
+        alertAudioEnabled = false;
+        audioState.textContent =
+            "Audio: BLOCKED — click ENABLE AUDIO again.";
+        console.warn("A.E.G.I.S. gyro audio setup failed:", error);
+    }
+});
+
+function playImpactBeep() {
+    if (!alertAudioEnabled || !alertAudioContext ||
+        alertAudioContext.state !== "running") {
+        return;
+    }
+
+    const now = alertAudioContext.currentTime;
+
+    [880, 660].forEach((frequency, index) => {
+        const start = now + index * 0.22;
+
+        const oscillator = alertAudioContext.createOscillator();
+        const gain = alertAudioContext.createGain();
+
+        oscillator.type = "square";
+        oscillator.frequency.setValueAtTime(frequency, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.20, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17);
+
+        oscillator.connect(gain);
+        gain.connect(alertAudioContext.destination);
+
+        oscillator.start(start);
+        oscillator.stop(start + 0.18);
+    });
+}
+
+socket.on("impact-detected", (event) => {
+    const gForce = Number(event?.gForce) || 0;
+
+    gyroImpactAlert.style.display = "block";
+    impactBadge.textContent = "● IMPACT DETECTED";
+    impactBadge.classList.add("impact");
+
+    gyroImpactDetail.textContent =
+        "Peak: " + gForce.toFixed(2) + " G";
+
+    playImpactBeep();
+});
+
+socket.on("impact-cleared", () => {
+    gyroImpactAlert.style.display = "none";
+    impactBadge.textContent = "● NOMINAL";
+    impactBadge.classList.remove("impact");
+});
+
+/* =========================================================
+   60 FPS 3D RENDER LOOP
+   ========================================================= */
+
+function animate3D() {
+
+    requestAnimationFrame(
+        animate3D
+    );
+
+
+    const deltaTime =
+        Math.min(
+            clock3D.getDelta(),
+            0.05
+        );
+
+
+    const alpha =
+        1 -
+        Math.exp(
+            -smoothingSpeed *
+            deltaTime
+        );
+
+
+    currentRotation.pitch =
+        THREE.MathUtils.lerp(
+            currentRotation.pitch,
+            targetRotation.pitch,
+            alpha
+        );
+
+
+    currentRotation.roll =
+        THREE.MathUtils.lerp(
+            currentRotation.roll,
+            targetRotation.roll,
+            alpha
+        );
+
+
+    currentRotation.yaw =
+        lerpAngle(
+            currentRotation.yaw,
+            targetRotation.yaw,
+            alpha
+        );
+
+
+    /*
+        VISUAL COORDINATE CORRECTION
+
+        Physical testing showed that the original
+        visual pitch and roll directions were reversed.
+
+        Therefore:
+
+            model X = -sensor pitch
+            model Y =  sensor yaw
+            model Z = -sensor roll
+
+        Sensor data itself is NOT changed.
+    */
+
+    group.rotation.x =
+        -currentRotation.pitch;
+
+
+    group.rotation.y =
+        currentRotation.yaw;
+
+
+    group.rotation.z =
+        -currentRotation.roll;
+
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+
+animate3D();
+
+
+/* =========================================================
+   RESPONSIVE CANVAS
+   ========================================================= */
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        const width =
+            c3d.clientWidth;
+
+
+        const height =
+            c3d.clientHeight;
+
+
+        if (
+            width <= 0 ||
+            height <= 0
+        ) {
+            return;
+        }
+
+
+        camera.aspect =
+            width / height;
+
+
+        camera.updateProjectionMatrix();
+
+
+        renderer.setSize(
+            width,
+            height
+        );
+
+    }
+);
+
+
+/* =========================================================
+   CHARTS
+   ========================================================= */
+
+function makeChart(
+    canvasId,
+    label,
+    borderColor
+) {
+
+    const ctx =
+        document
+            .getElementById(
+                canvasId
+            )
+            .getContext(
+                "2d"
+            );
+
+
+    return new Chart(
+        ctx,
+        {
+
+            type: "line",
+
+            data: {
+
+                labels:
+                    Array(60).fill(""),
+
+                datasets: [
+
+                    {
+
+                        label,
+
+                        data:
+                            Array(60).fill(0),
+
+                        borderColor,
+
+                        backgroundColor:
+                            "transparent",
+
+                        borderWidth:
+                            1.6,
+
+                        pointRadius:
+                            0,
+
+                        tension:
+                            0.18
+
+                    }
+
+                ]
+
+            },
+
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio:
+                    false,
+
+                animation:
+                    false,
+
+
+                plugins: {
+
+                    legend: {
+
+                        display:
+                            false
+
+                    }
+
+                },
+
+
+                scales: {
+
+                    x: {
+
+                        display:
+                            false,
+
+                        grid: {
+
+                            display:
+                                false
+
+                        }
+
+                    },
+
+
+                    y: {
+
+                        min:
+                            -180,
+
+                        max:
+                            180,
+
+
+                        ticks: {
+
+                            color:
+                                "#62858c",
+
+                            maxTicksLimit:
+                                5,
+
+                            font: {
+
+                                family:
+                                    "Share Tech Mono",
+
+                                size:
+                                    9
+
+                            }
+
+                        },
+
+
+                        grid: {
+
+                            color:
+                                "rgba(0,243,255,.08)"
+
+                        }
+
+                    }
+
+                },
+
+
+                elements: {
+
+                    line: {
+
+                        capBezierPoints:
+                            true
+
+                    }
+
+                }
+
+            }
+
+        }
+    );
+}
+
+
+const pitchChart =
+    makeChart(
+        "pitchChart",
+        "Pitch",
+        "#00ff9d"
+    );
+
+
+const rollChart =
+    makeChart(
+        "rollChart",
+        "Roll",
+        "#00f3ff"
+    );
+
+
+const yawChart =
+    makeChart(
+        "yawChart",
+        "Yaw",
+        "#ffd400"
+    );
+
+
+function pushChart(
+    chart,
+    value
+) {
+
+    chart.data.datasets[0]
+        .data.push(
+            value
+        );
+
+
+    chart.data.datasets[0]
+        .data.shift();
+
+
+    chart.update(
+        "none"
+    );
+}
+
+
+function updateCharts(
+    pitch,
+    roll,
+    yaw
+) {
+
+    pushChart(
+        pitchChart,
+        pitch
+    );
+
+
+    pushChart(
+        rollChart,
+        roll
+    );
+
+
+    pushChart(
+        yawChart,
+        yaw
+    );
+
+}
+
+
+/* =========================================================
+   TELEMETRY WATCHDOG
+   ========================================================= */
+
+setInterval(
+    () => {
+
+        const age =
+            performance.now() -
+            lastPacketTime;
+
+
+        if (
+            age > 3000
+        ) {
+
+            document.getElementById(
+                "connection-status"
+            ).innerText =
+                "● TELEMETRY STALE";
+
+
+            document.getElementById(
+                "connection-status"
+            ).classList.add(
+                "offline"
+            );
+
+
+            document.getElementById(
+                "network-status"
+            ).innerText =
+                "STALE";
+
+        }
+
+    },
+    1000
+);
+
+</script>
+</body>
+</html>

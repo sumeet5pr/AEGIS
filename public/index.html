@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A.E.G.I.S. // INITIATION</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- Splash -->
+    <div id="splash-screen" class="fullscreen-flex">
+        <div class="terminal-text">
+            > INITIATING A.E.G.I.S. KERNEL...<br>
+            > MOUNTING TELEMETRY SYSTEMS...<br>
+            > SECURING BLOCKCHAIN PROTOCOLS...<br>
+            > <span class="blink">SYSTEM READY_</span>
+        </div>
+    </div>
+
+    <!-- Registration -->
+    <div id="registration-screen" class="fullscreen-flex" style="display: none;">
+        <div class="reg-box">
+            <h2>INITIATE SENSOR LINK</h2>
+            
+            <div class="input-group">
+                <label>OPERATOR ID</label>
+                <input type="text" id="reg-op" placeholder="e.g. Sumeet Patil">
+            </div>
+            <div class="input-group">
+                <label>CUSTOM SENSOR ALIAS</label>
+                <input type="text" id="reg-name" placeholder="e.g. Node-Alpha-01">
+            </div>
+            <div class="input-group">
+                <label>HARDWARE CONFIGURATION</label>
+                <input type="text" id="reg-type" value="ESP32 + MPU-6050" disabled>
+            </div>
+            <div class="input-group">
+                <label>DEPLOYMENT LOCATION</label>
+                <input type="text" id="reg-location" placeholder="e.g. Bengaluru Hub">
+            </div>
+            
+            <!-- NEW: Error Message Container -->
+            <div id="reg-error" style="color: #ff003c; font-size: 14px; margin-bottom: 15px; display: none; text-align: left; background: rgba(255,0,60,0.1); padding: 10px; border-left: 3px solid #ff003c;">
+                > ERR: ALL FIELDS MANDATORY
+            </div>
+
+            <button class="action-btn" onclick="authenticate()">ESTABLISH SECURE LINK</button>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('registration-screen').style.display = 'flex';
+            }, 2000);
+        });
+
+        function authenticate() {
+            // Get values and trim any accidental spaces
+            const operator = document.getElementById('reg-op').value.trim();
+            const name = document.getElementById('reg-name').value.trim();
+            const type = document.getElementById('reg-type').value.trim();
+            const location = document.getElementById('reg-location').value.trim();
+            const errorBox = document.getElementById('reg-error');
+
+            // Validation Check
+            if (!operator || !name || !location) {
+                errorBox.style.display = 'block';
+                return; // Stop the function here, do not redirect
+            }
+
+            // If everything is filled, hide error and proceed
+            errorBox.style.display = 'none';
+
+            const sessionData = {
+                operator: operator,
+                name: name,
+                type: type,
+                location: location
+            };
+            
+            sessionStorage.setItem('aegisSession', JSON.stringify(sessionData));
+            window.location.href = '/dashboard';
+        }
+    </script>
+</body>
+</html>
